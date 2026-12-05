@@ -4,7 +4,7 @@ Tags: email, wrapper, wp_mail, notifications, templates
 Requires at least: 7.1
 Tested up to: 7.1
 Requires PHP: 8.3
-Stable tag: 0.2.0
+Stable tag: 1.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -42,17 +42,17 @@ Using dynamic tokens like `{site_name}`, `{site_url}`, and `{year}` ensures emai
 
 == Changelog ==
 
-= 0.2.0 =
+= 1.1 =
 * Updated default container width to 800px (with responsive scaling and support up to 1000px).
 * Extracted inner `<body>` markup when wrapping full HTML documents (such as form notifications) and added a double-wrap guard marker.
 * Filtered the Plugin Opt-Outs list to mail-capable plugins, excluded SMTP router plugins and self-selection, and moved opt-outs to a dedicated admin tab.
 * Added horizontal header display options, WordPress color pickers for header, frame, and text colors, and live preview updates.
 
-= 0.1.0 =
+= 1.0 =
 * Initial release of SFLWA System Email Wrapper targeting WordPress 7.1 and PHP 8.3 under WordPress Coding Standards.
 * Added `wp_mail` body-wrapping coordinator, mail-capable plugin detection, dynamic site token rendering, and Settings -> Email Wrapper admin screen.
 
 == Upgrade Notice ==
 
-= 0.2.0 =
+= 1.1 =
 Default container width is now 800px, and Plugin Opt-Outs are organized into their own tab with mail-capable plugin detection.
