@@ -29,7 +29,7 @@ require_once SFLWA_SEW_PLUGIN_DIR . 'includes/class-sflwa-sew-renderer.php';
 require_once SFLWA_SEW_PLUGIN_DIR . 'includes/class-sflwa-sew-admin.php';
 require_once SFLWA_SEW_PLUGIN_DIR . 'includes/class-sflwa-sew-plugin.php';
 
-/ Include the shared support handler
+// Include the shared support handler
 require_once plugin_dir_path( __FILE__ ) . 'sflwa-support-handler.php';
 
 // Register this plugin into the SFLWA Support Hub
