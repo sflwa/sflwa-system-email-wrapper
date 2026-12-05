@@ -13,6 +13,13 @@ defined( 'ABSPATH' ) || exit;
 class SFLWA_SEW_Exclusions {
 
 	/**
+	 * Marker added to emails already wrapped by this plugin.
+	 *
+	 * @var string
+	 */
+	public const WRAPPED_MARKER = '<!-- sflwa-sew-wrapped -->';
+
+	/**
 	 * Known SMTP / mail-router plugin slugs that should never appear as opt-outs.
 	 *
 	 * @var string[]
@@ -187,7 +194,6 @@ class SFLWA_SEW_Exclusions {
 				$file_path  = wp_normalize_path( $file_info->getPathname() );
 				$lower_path = strtolower( $file_path );
 
-				// Skip vendor/test/node_modules trees to stay fast and avoid false positives.
 				if (
 					false !== strpos( $lower_path, '/vendor/' ) ||
 					false !== strpos( $lower_path, '/node_modules/' ) ||
@@ -257,8 +263,8 @@ class SFLWA_SEW_Exclusions {
 			return true;
 		}
 
-		// Never double-wrap emails that already include a complete HTML document.
-		if ( false !== stripos( $message, '<!doctype html' ) || false !== stripos( $message, '<html' ) ) {
+		// Prevent double-wrapping if already wrapped by this plugin.
+		if ( false !== strpos( $message, self::WRAPPED_MARKER ) ) {
 			return true;
 		}
 
@@ -301,7 +307,6 @@ class SFLWA_SEW_Exclusions {
 			return false;
 		}
 
-		// Check backtrace for files inside opted-out plugin directories.
 		// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_debug_backtrace
 		$backtrace = debug_backtrace( DEBUG_BACKTRACE_IGNORE_ARGS, 35 );
 		foreach ( $backtrace as $frame ) {
@@ -317,7 +322,6 @@ class SFLWA_SEW_Exclusions {
 			}
 		}
 
-		// Secondary marker check for FluentCRM if opted out.
 		if ( isset( $target_slugs['fluent-crm'] ) && false !== stripos( $message, 'fluentcrm' ) ) {
 			return true;
 		}
