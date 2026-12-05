@@ -250,7 +250,7 @@ class SFLWA_SEW_Admin {
 		$body_text_color = $body_text_color ? $body_text_color : (string) $defaults['body_text_color'];
 
 		$container_width = isset( $raw['container_width'] ) ? absint( $raw['container_width'] ) : (int) $defaults['container_width'];
-		$container_width = max( 480, min( 900, $container_width ) );
+		$container_width = max( 480, min( 1000, $container_width ) );
 
 		$footer_text = isset( $raw['footer_text'] ) ? wp_kses_post( (string) $raw['footer_text'] ) : (string) $defaults['footer_text'];
 
@@ -284,7 +284,7 @@ class SFLWA_SEW_Admin {
 	}
 
 	/**
-	 * Renders the settings page and live frame preview toggle.
+	 * Renders the settings page, card styles, and live frame preview toggle.
 	 *
 	 * @return void
 	 */
@@ -293,35 +293,121 @@ class SFLWA_SEW_Admin {
 			return;
 		}
 
-		$opts           = sflwa_sew_plugin()->get_options();
-		$renderer       = new SFLWA_SEW_Renderer();
-		$sample_body    = '<p>' . esc_html__( 'This is a sample WordPress system email body inside your frame. Default body text is black (#000000) for high readability.', 'sflwa-system-email-wrapper' ) . '</p><p>' . esc_html__( 'Site details and footer tokens resolve dynamically when emails are sent.', 'sflwa-system-email-wrapper' ) . '</p>';
+		$opts            = sflwa_sew_plugin()->get_options();
+		$renderer        = new SFLWA_SEW_Renderer();
+		$sample_body     = '<p>' . esc_html__( 'This is a sample WordPress system email body inside your frame. Default body text is black (#000000) for high readability.', 'sflwa-system-email-wrapper' ) . '</p><p>' . esc_html__( 'Site details and footer tokens resolve dynamically when emails are sent.', 'sflwa-system-email-wrapper' ) . '</p>';
 		$initial_preview = $renderer->render_frame( $sample_body, $opts );
 		?>
-		<div class="wrap">
+		<style>
+			.sflwa-sew-wrap {
+				max-width: 980px;
+			}
+			.sflwa-sew-toolbar {
+				display: flex;
+				justify-content: space-between;
+				align-items: center;
+				gap: 12px;
+				flex-wrap: wrap;
+				margin: 14px 0 18px;
+				padding: 12px 16px;
+				background: #ffffff;
+				border: 1px solid #dcdcde;
+				border-radius: 8px;
+			}
+			.sflwa-sew-card {
+				background: #ffffff;
+				border: 1px solid #dcdcde;
+				border-radius: 8px;
+				padding: 20px 24px;
+				margin-bottom: 20px;
+				box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+			}
+			.sflwa-sew-card h2 {
+				margin: 0 0 6px;
+				padding-bottom: 10px;
+				border-bottom: 1px solid #f0f0f1;
+				font-size: 16px;
+			}
+			.sflwa-sew-card .form-table th {
+				width: 210px;
+				padding: 14px 10px 14px 0;
+			}
+			.sflwa-sew-card .form-table td {
+				padding: 12px 0;
+			}
+			.sflwa-sew-badge {
+				display: inline-block;
+				padding: 2px 8px;
+				border-radius: 999px;
+				font-size: 11px;
+				font-weight: 600;
+				line-height: 1.4;
+				margin-left: 6px;
+			}
+			.sflwa-sew-badge--active {
+				background: #dcfce7;
+				color: #166534;
+				border: 1px solid #86efac;
+			}
+			.sflwa-sew-badge--inactive {
+				background: #fee2e2;
+				color: #991b1b;
+				border: 1px solid #fca5a5;
+			}
+			.sflwa-sew-optout-row {
+				display: flex;
+				align-items: center;
+				padding: 6px 8px;
+				border-radius: 6px;
+				margin-bottom: 4px;
+			}
+			.sflwa-sew-optout-row:hover {
+				background: #f6f7f7;
+			}
+			.sflwa-sew-color-grid {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 14px;
+			}
+			.sflwa-sew-color-item {
+				display: inline-flex;
+				align-items: center;
+				gap: 6px;
+				background: #f9fafb;
+				border: 1px solid #e5e7eb;
+				border-radius: 6px;
+				padding: 6px 10px;
+			}
+			.sflwa-sew-color-item input[type="text"] {
+				width: 96px;
+			}
+		</style>
+
+		<div class="wrap sflwa-sew-wrap">
 			<h1><?php echo esc_html( get_admin_page_title() ); ?></h1>
 			<?php $this->render_smtp_status_notice(); ?>
 
-			<p style="margin:12px 0 18px;">
+			<div class="sflwa-sew-toolbar">
+				<span><strong><?php esc_html_e( 'Picture Frame Configuration', 'sflwa-system-email-wrapper' ); ?></strong> — <?php esc_html_e( 'Wraps email bodies cleanly without altering mail headers or SMTP delivery.', 'sflwa-system-email-wrapper' ); ?></span>
 				<button type="button" class="button button-secondary" id="sflwa-sew-toggle-preview" aria-expanded="false" aria-controls="sflwa-sew-preview-panel">
 					<?php esc_html_e( 'Show Frame Preview', 'sflwa-system-email-wrapper' ); ?>
 				</button>
-			</p>
+			</div>
 
-			<div id="sflwa-sew-preview-panel" style="display:none;margin-bottom:24px;padding:16px;background:#ffffff;border:1px solid #c3c4c7;border-radius:4px;">
-				<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:12px;flex-wrap:wrap;">
-					<strong><?php esc_html_e( 'Live Frame Preview (No Email Sent)', 'sflwa-system-email-wrapper' ); ?></strong>
+			<div id="sflwa-sew-preview-panel" class="sflwa-sew-card" style="display:none;">
+				<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:12px;flex-wrap:wrap;">
+					<h2 style="margin:0;padding:0;border:0;"><?php esc_html_e( 'Live Frame Preview (No Email Sent)', 'sflwa-system-email-wrapper' ); ?></h2>
 					<button type="button" class="button button-small" id="sflwa-sew-refresh-preview">
 						<?php esc_html_e( 'Refresh From Current Form Values', 'sflwa-system-email-wrapper' ); ?>
 					</button>
 				</div>
-				<iframe id="sflwa-sew-preview-frame" title="<?php esc_attr_e( 'Email Frame Preview', 'sflwa-system-email-wrapper' ); ?>" style="width:100%;min-height:420px;border:1px solid #dcdcde;background:#f3f4f6;"></iframe>
+				<iframe id="sflwa-sew-preview-frame" title="<?php esc_attr_e( 'Email Frame Preview', 'sflwa-system-email-wrapper' ); ?>" style="width:100%;min-height:440px;border:1px solid #dcdcde;border-radius:6px;background:#f3f4f6;"></iframe>
 			</div>
 
 			<form method="post" action="options.php" id="sflwa-sew-settings-form">
 				<?php
 				settings_fields( self::OPTION_GROUP );
-				do_settings_sections( self::MENU_SLUG );
+				$this->render_carded_sections();
 				submit_button();
 				?>
 			</form>
@@ -363,11 +449,11 @@ class SFLWA_SEW_Admin {
 				var outerBg = ($form.find('input[name="' + optionName + '[outer_bg]"]').val() || '#f3f4f6').trim();
 				var cardBg = ($form.find('input[name="' + optionName + '[card_bg]"]').val() || '#ffffff').trim();
 				var bodyColor = ($form.find('input[name="' + optionName + '[body_text_color]"]').val() || '#000000').trim();
-				var width = parseInt($form.find('input[name="' + optionName + '[container_width]"]').val(), 10) || 600;
+				var width = parseInt($form.find('input[name="' + optionName + '[container_width]"]').val(), 10) || 800;
 				var footerRaw = $form.find('textarea[name="' + optionName + '[footer_text]"]').val() || '';
 
 				logoWidth = Math.max(32, Math.min(400, logoWidth));
-				width = Math.max(480, Math.min(900, width));
+				width = Math.max(480, Math.min(1000, width));
 
 				var titleText = customTitle ? applyTokens(customTitle) : siteName;
 				var showLogo = (mode === 'both' || mode === 'logo') && logoUrl !== '';
@@ -445,6 +531,39 @@ class SFLWA_SEW_Admin {
 	}
 
 	/**
+	 * Renders each registered settings section inside its own styled card.
+	 *
+	 * @return void
+	 */
+	private function render_carded_sections(): void {
+		global $wp_settings_sections, $wp_settings_fields;
+
+		if ( empty( $wp_settings_sections[ self::MENU_SLUG ] ) ) {
+			return;
+		}
+
+		foreach ( (array) $wp_settings_sections[ self::MENU_SLUG ] as $section ) {
+			echo '<div class="sflwa-sew-card">';
+
+			if ( ! empty( $section['title'] ) ) {
+				echo '<h2>' . esc_html( (string) $section['title'] ) . '</h2>';
+			}
+
+			if ( ! empty( $section['callback'] ) && is_callable( $section['callback'] ) ) {
+				call_user_func( $section['callback'], $section );
+			}
+
+			if ( ! empty( $wp_settings_fields[ self::MENU_SLUG ][ $section['id'] ] ) ) {
+				echo '<table class="form-table" role="presentation">';
+				do_settings_fields( self::MENU_SLUG, $section['id'] );
+				echo '</table>';
+			}
+
+			echo '</div>';
+		}
+	}
+
+	/**
 	 * Renders an informational notice if an SMTP plugin is active.
 	 *
 	 * @return void
@@ -493,7 +612,7 @@ class SFLWA_SEW_Admin {
 	 * @return void
 	 */
 	public function render_header_section_desc(): void {
-		echo '<p>' . esc_html__( 'Display a logo image, header text, or both together at the top of wrapped emails.', 'sflwa-system-email-wrapper' ) . '</p>';
+		echo '<p class="description">' . esc_html__( 'Display a logo image, header text, or both together at the top of wrapped emails.', 'sflwa-system-email-wrapper' ) . '</p>';
 	}
 
 	/**
@@ -502,7 +621,7 @@ class SFLWA_SEW_Admin {
 	 * @return void
 	 */
 	public function render_footer_section_desc(): void {
-		echo '<p>' . esc_html__( 'Site name, site URL, and year are resolved dynamically each time an email is sent. Supported tokens: {year}, {site_name}, {site_url}.', 'sflwa-system-email-wrapper' ) . '</p>';
+		echo '<p class="description">' . esc_html__( 'Site name, site URL, and year are resolved dynamically each time an email is sent. Supported tokens: {year}, {site_name}, {site_url}.', 'sflwa-system-email-wrapper' ) . '</p>';
 	}
 
 	/**
@@ -511,7 +630,7 @@ class SFLWA_SEW_Admin {
 	 * @return void
 	 */
 	public function render_exclusions_section_desc(): void {
-		echo '<p>' . esc_html__( 'Select installed mail-capable plugins that should opt out of wrapping (for example, plugins that send their own complete emails or security alerts).', 'sflwa-system-email-wrapper' ) . '</p>';
+		echo '<p class="description">' . esc_html__( 'Select installed mail-capable plugins that should opt out of wrapping (for example, plugins that send their own complete emails or security alerts).', 'sflwa-system-email-wrapper' ) . '</p>';
 	}
 
 	/**
@@ -610,18 +729,20 @@ class SFLWA_SEW_Admin {
 	 */
 	public function render_header_colors_field(): void {
 		$opts = sflwa_sew_plugin()->get_options();
+		echo '<div class="sflwa-sew-color-grid">';
 		printf(
-			'<label style="margin-right:16px;">%s <input type="text" name="%s[header_bg]" value="%s" class="regular-text" style="width:110px;"></label>',
+			'<label class="sflwa-sew-color-item"><span>%s</span> <input type="text" name="%s[header_bg]" value="%s"></label>',
 			esc_html__( 'Background:', 'sflwa-system-email-wrapper' ),
 			esc_attr( SFLWA_SEW_OPTION_KEY ),
 			esc_attr( (string) $opts['header_bg'] )
 		);
 		printf(
-			'<label>%s <input type="text" name="%s[header_text_color]" value="%s" class="regular-text" style="width:110px;"></label>',
+			'<label class="sflwa-sew-color-item"><span>%s</span> <input type="text" name="%s[header_text_color]" value="%s"></label>',
 			esc_html__( 'Text:', 'sflwa-system-email-wrapper' ),
 			esc_attr( SFLWA_SEW_OPTION_KEY ),
 			esc_attr( (string) $opts['header_text_color'] )
 		);
+		echo '</div>';
 	}
 
 	/**
@@ -631,24 +752,26 @@ class SFLWA_SEW_Admin {
 	 */
 	public function render_frame_colors_field(): void {
 		$opts = sflwa_sew_plugin()->get_options();
+		echo '<div class="sflwa-sew-color-grid">';
 		printf(
-			'<label style="display:inline-block;margin-right:16px;margin-bottom:6px;">%s <input type="text" name="%s[outer_bg]" value="%s" style="width:110px;"></label>',
+			'<label class="sflwa-sew-color-item"><span>%s</span> <input type="text" name="%s[outer_bg]" value="%s"></label>',
 			esc_html__( 'Outer BG:', 'sflwa-system-email-wrapper' ),
 			esc_attr( SFLWA_SEW_OPTION_KEY ),
 			esc_attr( (string) $opts['outer_bg'] )
 		);
 		printf(
-			'<label style="display:inline-block;margin-right:16px;margin-bottom:6px;">%s <input type="text" name="%s[card_bg]" value="%s" style="width:110px;"></label>',
+			'<label class="sflwa-sew-color-item"><span>%s</span> <input type="text" name="%s[card_bg]" value="%s"></label>',
 			esc_html__( 'Card BG:', 'sflwa-system-email-wrapper' ),
 			esc_attr( SFLWA_SEW_OPTION_KEY ),
 			esc_attr( (string) $opts['card_bg'] )
 		);
 		printf(
-			'<label style="display:inline-block;margin-bottom:6px;">%s <input type="text" name="%s[body_text_color]" value="%s" style="width:110px;"></label>',
+			'<label class="sflwa-sew-color-item"><span>%s</span> <input type="text" name="%s[body_text_color]" value="%s"></label>',
 			esc_html__( 'Body Text:', 'sflwa-system-email-wrapper' ),
 			esc_attr( SFLWA_SEW_OPTION_KEY ),
 			esc_attr( (string) $opts['body_text_color'] )
 		);
+		echo '</div>';
 	}
 
 	/**
@@ -659,7 +782,7 @@ class SFLWA_SEW_Admin {
 	public function render_container_width_field(): void {
 		$opts = sflwa_sew_plugin()->get_options();
 		printf(
-			'<input type="number" min="480" max="900" step="10" name="%s[container_width]" value="%d" class="small-text"> px',
+			'<input type="number" min="480" max="1000" step="10" name="%s[container_width]" value="%d" class="small-text"> px',
 			esc_attr( SFLWA_SEW_OPTION_KEY ),
 			(int) $opts['container_width']
 		);
@@ -680,7 +803,7 @@ class SFLWA_SEW_Admin {
 	}
 
 	/**
-	 * Renders checkboxes for installed mail-capable plugins so admins can opt them out of wrapping.
+	 * Renders checkboxes for installed mail-capable plugins with Active/Inactive badges.
 	 *
 	 * @return void
 	 */
@@ -698,17 +821,20 @@ class SFLWA_SEW_Admin {
 
 		echo '<fieldset>';
 		foreach ( $plugins as $plugin_file => $plugin ) {
-			$checked = in_array( $plugin_file, $opted_out, true );
-			$status  = $plugin['active']
+			$checked     = in_array( $plugin_file, $opted_out, true );
+			$is_active   = (bool) $plugin['active'];
+			$status      = $is_active
 				? __( 'Active', 'sflwa-system-email-wrapper' )
 				: __( 'Inactive', 'sflwa-system-email-wrapper' );
+			$badge_class = $is_active ? 'sflwa-sew-badge--active' : 'sflwa-sew-badge--inactive';
 
 			printf(
-				'<label style="display:block;margin-bottom:6px;"><input type="checkbox" name="%s[opted_out_plugins][]" value="%s" %s> %s <span class="description">(%s)</span></label>',
+				'<label class="sflwa-sew-optout-row"><input type="checkbox" name="%s[opted_out_plugins][]" value="%s" %s style="margin-right:8px;"> <span>%s</span> <span class="sflwa-sew-badge %s">%s</span></label>',
 				esc_attr( SFLWA_SEW_OPTION_KEY ),
 				esc_attr( $plugin_file ),
 				checked( $checked, true, false ),
 				esc_html( (string) $plugin['name'] ),
+				esc_attr( $badge_class ),
 				esc_html( $status )
 			);
 		}
