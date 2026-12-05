@@ -3,7 +3,7 @@
  * Plugin Name:       SFLWA System Email Wrapper
  * Plugin URI:        https://sflwa.org/plugins/sflwa-system-email-wrapper
  * Description:       Wraps WordPress system email bodies in a clean HTML frame with plugin opt-outs and dynamic site details.
- * Version:           0.1.0
+ * Version:           1.1
  * Requires at least: 7.1
  * Requires PHP:      8.3
  * Author:            SFLWA
@@ -28,6 +28,21 @@ require_once SFLWA_SEW_PLUGIN_DIR . 'includes/class-sflwa-sew-exclusions.php';
 require_once SFLWA_SEW_PLUGIN_DIR . 'includes/class-sflwa-sew-renderer.php';
 require_once SFLWA_SEW_PLUGIN_DIR . 'includes/class-sflwa-sew-admin.php';
 require_once SFLWA_SEW_PLUGIN_DIR . 'includes/class-sflwa-sew-plugin.php';
+
+/ Include the shared support handler
+require_once plugin_dir_path( __FILE__ ) . 'sflwa-support-handler.php';
+
+// Register this plugin into the SFLWA Support Hub
+sflwa_register_support_page( array(
+    'plugin_name'   => 'SFLWA System Email Wrapper',
+    'plugin_slug'   => 'sflwa-system-email-wrapper',
+    'text_domain'   => 'sflwa-system-email-wrapper',
+    'plugin_file'   => __FILE__,
+    'submenu_title' => 'Email Wrapper',
+    'description'   => 'Wraps WordPress system email bodies in a clean HTML frame with plugin opt-outs and dynamic site details.',
+    'version'       => '1.1'
+) );
+
 
 /**
  * Returns the main plugin instance.
