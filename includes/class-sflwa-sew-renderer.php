@@ -28,7 +28,7 @@ class SFLWA_SEW_Renderer {
 			'outer_bg'          => '#f3f4f6',
 			'card_bg'           => '#ffffff',
 			'body_text_color'   => '#000000',
-			'container_width'   => 600,
+			'container_width'   => 800,
 			'footer_text'       => '&copy; {year} {site_name} &mdash; {site_url}',
 			'opted_out_plugins' => array(),
 		);
@@ -67,12 +67,10 @@ class SFLWA_SEW_Renderer {
 	 * @return string
 	 */
 	private function prepare_body_html( string $message ): string {
-		// Plain text (no HTML tags): convert to paragraphs.
 		if ( wp_strip_all_tags( $message ) === $message ) {
 			return wpautop( wptexturize( $message ) );
 		}
 
-		// If a full HTML document was supplied (e.g., Gravity Forms), extract inner <body> content.
 		if ( false !== stripos( $message, '<body' ) ) {
 			$extracted = $this->extract_body_inner_html( $message );
 			if ( '' !== trim( $extracted ) ) {
@@ -156,7 +154,7 @@ class SFLWA_SEW_Renderer {
 		$outer_bg        = sanitize_hex_color( (string) $settings['outer_bg'] ) ?: '#f3f4f6';
 		$card_bg         = sanitize_hex_color( (string) $settings['card_bg'] ) ?: '#ffffff';
 		$body_text_color = sanitize_hex_color( (string) $settings['body_text_color'] ) ?: '#000000';
-		$container_width = max( 480, min( 900, (int) $settings['container_width'] ) );
+		$container_width = max( 480, min( 1000, (int) $settings['container_width'] ) );
 
 		$show_logo = ( 'both' === $header_mode || 'logo' === $header_mode ) && '' !== $logo_url;
 		$show_text = ( 'both' === $header_mode || 'text' === $header_mode ) && '' !== $header_title_text;
