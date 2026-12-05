@@ -76,7 +76,7 @@ class SFLWA_SEW_Exclusions {
 	);
 
 	/**
-	 * Returns installed plugins that appear to send or filter email (excluding mailers).
+	 * Returns installed plugins that appear to send or filter email (excluding mailers and self).
 	 *
 	 * @return array<string, array{name: string, slug: string, active: bool}>
 	 */
@@ -89,9 +89,13 @@ class SFLWA_SEW_Exclusions {
 		$selectable  = array();
 
 		foreach ( $all_plugins as $plugin_file => $plugin_data ) {
+			if ( $this->is_self_plugin( $plugin_file ) ) {
+				continue;
+			}
+
 			$slug = $this->get_plugin_slug( $plugin_file );
 
-			if ( '' === $slug || 'sflwa-system-email-wrapper' === $slug || in_array( $slug, self::SMTP_SLUGS, true ) ) {
+			if ( '' === $slug || in_array( $slug, self::SMTP_SLUGS, true ) ) {
 				continue;
 			}
 
@@ -119,6 +123,29 @@ class SFLWA_SEW_Exclusions {
 		 * @param array<string, array{name: string, slug: string, active: bool}> $selectable Selectable plugins.
 		 */
 		return (array) apply_filters( 'sflwa_sew_selectable_plugins', $selectable );
+	}
+
+	/**
+	 * Checks whether a plugin file belongs to this plugin regardless of directory name.
+	 *
+	 * @param string $plugin_file Plugin basename path.
+	 * @return bool
+	 */
+	private function is_self_plugin( string $plugin_file ): bool {
+		$self_basename = defined( 'SFLWA_SEW_PLUGIN_FILE' )
+			? wp_normalize_path( plugin_basename( SFLWA_SEW_PLUGIN_FILE ) )
+			: 'sflwa-system-email-wrapper/sflwa-system-email-wrapper.php';
+
+		$normalized_file = wp_normalize_path( $plugin_file );
+
+		if ( $normalized_file === $self_basename ) {
+			return true;
+		}
+
+		$self_slug = $this->get_plugin_slug( $self_basename );
+		$file_slug = $this->get_plugin_slug( $normalized_file );
+
+		return '' !== $self_slug && $self_slug === $file_slug;
 	}
 
 	/**
@@ -263,7 +290,6 @@ class SFLWA_SEW_Exclusions {
 			return true;
 		}
 
-		// Prevent double-wrapping if already wrapped by this plugin.
 		if ( false !== strpos( $message, self::WRAPPED_MARKER ) ) {
 			return true;
 		}
