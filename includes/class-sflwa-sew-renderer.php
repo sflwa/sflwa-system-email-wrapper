@@ -61,17 +61,70 @@ class SFLWA_SEW_Renderer {
 	}
 
 	/**
-	 * Converts plain text to paragraphs while keeping HTML fragments intact.
+	 * Prepares incoming message content for placement inside the frame body.
 	 *
 	 * @param string $message Raw email message.
 	 * @return string
 	 */
 	private function prepare_body_html( string $message ): string {
+		// Plain text (no HTML tags): convert to paragraphs.
 		if ( wp_strip_all_tags( $message ) === $message ) {
 			return wpautop( wptexturize( $message ) );
 		}
 
+		// If a full HTML document was supplied (e.g., Gravity Forms), extract inner <body> content.
+		if ( false !== stripos( $message, '<body' ) ) {
+			$extracted = $this->extract_body_inner_html( $message );
+			if ( '' !== trim( $extracted ) ) {
+				return $extracted;
+			}
+		}
+
 		return $message;
+	}
+
+	/**
+	 * Extracts the inner HTML inside <body>...</body> when a full HTML document is passed.
+	 *
+	 * @param string $html Full HTML document string.
+	 * @return string
+	 */
+	private function extract_body_inner_html( string $html ): string {
+		if ( ! class_exists( 'DOMDocument' ) ) {
+			if ( preg_match( '/<body\b[^>]*>(.*)<\/body>/is', $html, $matches ) ) {
+				return (string) $matches[1];
+			}
+			return $html;
+		}
+
+		$previous_use_errors = libxml_use_internal_errors( true );
+		$dom                 = new DOMDocument();
+		$loaded              = $dom->loadHTML(
+			'<?xml encoding="utf-8" ?>' . $html,
+			LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD
+		);
+		libxml_clear_errors();
+		libxml_use_internal_errors( $previous_use_errors );
+
+		if ( ! $loaded ) {
+			return $html;
+		}
+
+		$bodies = $dom->getElementsByTagName( 'body' );
+		if ( 0 === $bodies->length ) {
+			return $html;
+		}
+
+		$body  = $bodies->item( 0 );
+		$inner = '';
+
+		if ( $body instanceof DOMNode ) {
+			foreach ( $body->childNodes as $child ) {
+				$inner .= $dom->saveHTML( $child );
+			}
+		}
+
+		return '' !== $inner ? $inner : $html;
 	}
 
 	/**
@@ -146,9 +199,11 @@ class SFLWA_SEW_Renderer {
 		$raw_footer    = (string) $settings['footer_text'];
 		$footer_parsed = $this->replace_dynamic_tokens( $raw_footer, $site_name, $site_url, $year );
 		$footer_html   = wp_kses_post( $footer_parsed );
+		$marker        = SFLWA_SEW_Exclusions::WRAPPED_MARKER;
 
 		$html = '<!DOCTYPE html><html lang="' . esc_attr( get_locale() ) . '"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"></head>'
 			. '<body style="margin:0;padding:24px 12px;background-color:' . esc_attr( $outer_bg ) . ';font-family:Arial,Helvetica,sans-serif;color:' . esc_attr( $body_text_color ) . ';">'
+			. $marker
 			. '<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse:collapse;"><tr><td align="center">'
 			. '<!--[if mso]><table role="presentation" cellpadding="0" cellspacing="0" border="0" width="' . $container_width . '" align="center"><tr><td><![endif]-->'
 			. '<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="max-width:' . $container_width . 'px;background-color:' . esc_attr( $card_bg ) . ';border-radius:6px;overflow:hidden;border-collapse:collapse;">'
