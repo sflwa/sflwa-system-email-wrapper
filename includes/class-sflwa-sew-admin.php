@@ -1,6 +1,6 @@
 <?php
 /**
- * Admin settings screen and sanitization for SFLWA System Email Wrapper.
+ * Admin settings screen, live preview toggle, and sanitization for SFLWA System Email Wrapper.
  *
  * @package SFLWA_System_Email_Wrapper
  */
@@ -205,7 +205,7 @@ class SFLWA_SEW_Admin {
 
 		add_settings_field(
 			'opted_out_plugins',
-			__( 'Opt Out Installed Plugins', 'sflwa-system-email-wrapper' ),
+			__( 'Opt Out Mail-Capable Plugins', 'sflwa-system-email-wrapper' ),
 			array( $this, 'render_opted_out_plugins_field' ),
 			self::MENU_SLUG,
 			'sflwa_sew_exclusions_section'
@@ -234,20 +234,20 @@ class SFLWA_SEW_Admin {
 
 		$header_title = isset( $raw['header_title'] ) ? sanitize_text_field( (string) $raw['header_title'] ) : '';
 
-		$header_bg         = sanitize_hex_color( (string) ( $raw['header_bg'] ?? '' ) );
-		$header_bg         = $header_bg ? $header_bg : (string) $defaults['header_bg'];
+		$header_bg = sanitize_hex_color( (string) ( $raw['header_bg'] ?? '' ) );
+		$header_bg = $header_bg ? $header_bg : (string) $defaults['header_bg'];
 
 		$header_text_color = sanitize_hex_color( (string) ( $raw['header_text_color'] ?? '' ) );
 		$header_text_color = $header_text_color ? $header_text_color : (string) $defaults['header_text_color'];
 
-		$outer_bg          = sanitize_hex_color( (string) ( $raw['outer_bg'] ?? '' ) );
-		$outer_bg          = $outer_bg ? $outer_bg : (string) $defaults['outer_bg'];
+		$outer_bg = sanitize_hex_color( (string) ( $raw['outer_bg'] ?? '' ) );
+		$outer_bg = $outer_bg ? $outer_bg : (string) $defaults['outer_bg'];
 
-		$card_bg           = sanitize_hex_color( (string) ( $raw['card_bg'] ?? '' ) );
-		$card_bg           = $card_bg ? $card_bg : (string) $defaults['card_bg'];
+		$card_bg = sanitize_hex_color( (string) ( $raw['card_bg'] ?? '' ) );
+		$card_bg = $card_bg ? $card_bg : (string) $defaults['card_bg'];
 
-		$body_text_color   = sanitize_hex_color( (string) ( $raw['body_text_color'] ?? '' ) );
-		$body_text_color   = $body_text_color ? $body_text_color : (string) $defaults['body_text_color'];
+		$body_text_color = sanitize_hex_color( (string) ( $raw['body_text_color'] ?? '' ) );
+		$body_text_color = $body_text_color ? $body_text_color : (string) $defaults['body_text_color'];
 
 		$container_width = isset( $raw['container_width'] ) ? absint( $raw['container_width'] ) : (int) $defaults['container_width'];
 		$container_width = max( 480, min( 900, $container_width ) );
@@ -284,7 +284,7 @@ class SFLWA_SEW_Admin {
 	}
 
 	/**
-	 * Renders the settings page.
+	 * Renders the settings page and live frame preview toggle.
 	 *
 	 * @return void
 	 */
@@ -292,11 +292,33 @@ class SFLWA_SEW_Admin {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			return;
 		}
+
+		$opts           = sflwa_sew_plugin()->get_options();
+		$renderer       = new SFLWA_SEW_Renderer();
+		$sample_body    = '<p>' . esc_html__( 'This is a sample WordPress system email body inside your frame. Default body text is black (#000000) for high readability.', 'sflwa-system-email-wrapper' ) . '</p><p>' . esc_html__( 'Site details and footer tokens resolve dynamically when emails are sent.', 'sflwa-system-email-wrapper' ) . '</p>';
+		$initial_preview = $renderer->render_frame( $sample_body, $opts );
 		?>
 		<div class="wrap">
 			<h1><?php echo esc_html( get_admin_page_title() ); ?></h1>
 			<?php $this->render_smtp_status_notice(); ?>
-			<form method="post" action="options.php">
+
+			<p style="margin:12px 0 18px;">
+				<button type="button" class="button button-secondary" id="sflwa-sew-toggle-preview" aria-expanded="false" aria-controls="sflwa-sew-preview-panel">
+					<?php esc_html_e( 'Show Frame Preview', 'sflwa-system-email-wrapper' ); ?>
+				</button>
+			</p>
+
+			<div id="sflwa-sew-preview-panel" style="display:none;margin-bottom:24px;padding:16px;background:#ffffff;border:1px solid #c3c4c7;border-radius:4px;">
+				<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:12px;flex-wrap:wrap;">
+					<strong><?php esc_html_e( 'Live Frame Preview (No Email Sent)', 'sflwa-system-email-wrapper' ); ?></strong>
+					<button type="button" class="button button-small" id="sflwa-sew-refresh-preview">
+						<?php esc_html_e( 'Refresh From Current Form Values', 'sflwa-system-email-wrapper' ); ?>
+					</button>
+				</div>
+				<iframe id="sflwa-sew-preview-frame" title="<?php esc_attr_e( 'Email Frame Preview', 'sflwa-system-email-wrapper' ); ?>" style="width:100%;min-height:420px;border:1px solid #dcdcde;background:#f3f4f6;"></iframe>
+			</div>
+
+			<form method="post" action="options.php" id="sflwa-sew-settings-form">
 				<?php
 				settings_fields( self::OPTION_GROUP );
 				do_settings_sections( self::MENU_SLUG );
@@ -304,6 +326,121 @@ class SFLWA_SEW_Admin {
 				?>
 			</form>
 		</div>
+
+		<script>
+		(function($) {
+			var optionName = <?php echo wp_json_encode( SFLWA_SEW_OPTION_KEY ); ?>;
+			var initialHtml = <?php echo wp_json_encode( $initial_preview ); ?>;
+			var siteName = <?php echo wp_json_encode( (string) get_bloginfo( 'name' ) ); ?>;
+			var siteUrl = <?php echo wp_json_encode( (string) home_url( '/' ) ); ?>;
+			var yearStr = <?php echo wp_json_encode( (string) wp_date( 'Y' ) ); ?>;
+			var langAttr = <?php echo wp_json_encode( (string) get_locale() ); ?>;
+			var sampleBody = <?php echo wp_json_encode( $sample_body ); ?>;
+
+			function escapeHtml(str) {
+				return String(str)
+					.replace(/&/g, '&amp;')
+					.replace(/</g, '&lt;')
+					.replace(/>/g, '&gt;')
+					.replace(/"/g, '&quot;');
+			}
+
+			function applyTokens(str) {
+				return String(str)
+					.replace(/\{year\}/g, yearStr)
+					.replace(/\{site_name\}/g, siteName)
+					.replace(/\{site_url\}/g, siteUrl);
+			}
+
+			function buildLivePreviewHtml() {
+				var $form = $('#sflwa-sew-settings-form');
+				var mode = $form.find('input[name="' + optionName + '[header_mode]"]:checked').val() || 'both';
+				var logoUrl = ($form.find('input[name="' + optionName + '[logo_url]"]').val() || '').trim();
+				var logoWidth = parseInt($form.find('input[name="' + optionName + '[logo_width]"]').val(), 10) || 140;
+				var customTitle = ($form.find('input[name="' + optionName + '[header_title]"]').val() || '').trim();
+				var headerBg = ($form.find('input[name="' + optionName + '[header_bg]"]').val() || '#111827').trim();
+				var headerColor = ($form.find('input[name="' + optionName + '[header_text_color]"]').val() || '#ffffff').trim();
+				var outerBg = ($form.find('input[name="' + optionName + '[outer_bg]"]').val() || '#f3f4f6').trim();
+				var cardBg = ($form.find('input[name="' + optionName + '[card_bg]"]').val() || '#ffffff').trim();
+				var bodyColor = ($form.find('input[name="' + optionName + '[body_text_color]"]').val() || '#000000').trim();
+				var width = parseInt($form.find('input[name="' + optionName + '[container_width]"]').val(), 10) || 600;
+				var footerRaw = $form.find('textarea[name="' + optionName + '[footer_text]"]').val() || '';
+
+				logoWidth = Math.max(32, Math.min(400, logoWidth));
+				width = Math.max(480, Math.min(900, width));
+
+				var titleText = customTitle ? applyTokens(customTitle) : siteName;
+				var showLogo = (mode === 'both' || mode === 'logo') && logoUrl !== '';
+				var showText = (mode === 'both' || mode === 'text') && titleText !== '';
+
+				var headerParts = [];
+				if (showLogo) {
+					var mb = showText ? '10px' : '0';
+					headerParts.push(
+						'<div style="margin:0 0 ' + mb + ' 0;"><a href="' + escapeHtml(siteUrl) + '" style="text-decoration:none;border:0;"><img src="' + escapeHtml(logoUrl) + '" alt="' + escapeHtml(siteName) + '" width="' + logoWidth + '" style="display:inline-block;width:' + logoWidth + 'px;max-width:100%;height:auto;border:0;"></a></div>'
+					);
+				}
+				if (showText) {
+					headerParts.push(
+						'<div style="margin:0;font-size:20px;font-weight:700;line-height:1.3;color:' + escapeHtml(headerColor) + ';"><a href="' + escapeHtml(siteUrl) + '" style="color:' + escapeHtml(headerColor) + ';text-decoration:none;">' + escapeHtml(titleText) + '</a></div>'
+					);
+				}
+
+				var headerBlock = headerParts.length
+					? '<tr><td style="padding:20px 24px;background-color:' + escapeHtml(headerBg) + ';color:' + escapeHtml(headerColor) + ';text-align:center;">' + headerParts.join('') + '</td></tr>'
+					: '';
+
+				var footerHtml = applyTokens(footerRaw);
+
+				return '<!DOCTYPE html><html lang="' + escapeHtml(langAttr) + '"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"></head>'
+					+ '<body style="margin:0;padding:24px 12px;background-color:' + escapeHtml(outerBg) + ';font-family:Arial,Helvetica,sans-serif;color:' + escapeHtml(bodyColor) + ';">'
+					+ '<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse:collapse;"><tr><td align="center">'
+					+ '<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="max-width:' + width + 'px;background-color:' + escapeHtml(cardBg) + ';border-radius:6px;overflow:hidden;border-collapse:collapse;">'
+					+ headerBlock
+					+ '<tr><td style="padding:24px;font-size:15px;line-height:1.6;color:' + escapeHtml(bodyColor) + ';">' + sampleBody + '</td></tr>'
+					+ '<tr><td style="padding:16px 24px;background-color:#f9fafb;border-top:1px solid #e5e7eb;font-size:12px;line-height:1.5;color:#374151;text-align:center;">' + footerHtml + '</td></tr>'
+					+ '</table></td></tr></table></body></html>';
+			}
+
+			function setIframeHtml(html) {
+				var iframe = document.getElementById('sflwa-sew-preview-frame');
+				if (!iframe) {
+					return;
+				}
+				var doc = iframe.contentDocument || iframe.contentWindow.document;
+				doc.open();
+				doc.write(html);
+				doc.close();
+			}
+
+			$('#sflwa-sew-toggle-preview').on('click', function() {
+				var $btn = $(this);
+				var $panel = $('#sflwa-sew-preview-panel');
+				var isOpen = $panel.is(':visible');
+
+				if (isOpen) {
+					$panel.slideUp(150);
+					$btn.attr('aria-expanded', 'false').text('<?php echo esc_js( __( 'Show Frame Preview', 'sflwa-system-email-wrapper' ) ); ?>');
+				} else {
+					setIframeHtml(initialHtml);
+					$panel.slideDown(150, function() {
+						setIframeHtml(buildLivePreviewHtml());
+					});
+					$btn.attr('aria-expanded', 'true').text('<?php echo esc_js( __( 'Hide Frame Preview', 'sflwa-system-email-wrapper' ) ); ?>');
+				}
+			});
+
+			$('#sflwa-sew-refresh-preview').on('click', function() {
+				setIframeHtml(buildLivePreviewHtml());
+			});
+
+			$('#sflwa-sew-settings-form').on('change input', 'input, textarea', function() {
+				if ($('#sflwa-sew-preview-panel').is(':visible')) {
+					setIframeHtml(buildLivePreviewHtml());
+				}
+			});
+		})(jQuery);
+		</script>
 		<?php
 	}
 
@@ -374,7 +511,7 @@ class SFLWA_SEW_Admin {
 	 * @return void
 	 */
 	public function render_exclusions_section_desc(): void {
-		echo '<p>' . esc_html__( 'Select installed plugins that should opt out of wrapping (for example, plugins that send their own complete emails or security alerts).', 'sflwa-system-email-wrapper' ) . '</p>';
+		echo '<p>' . esc_html__( 'Select installed mail-capable plugins that should opt out of wrapping (for example, plugins that send their own complete emails or security alerts).', 'sflwa-system-email-wrapper' ) . '</p>';
 	}
 
 	/**
@@ -426,7 +563,7 @@ class SFLWA_SEW_Admin {
 				frame.on('select', function() {
 					var attachment = frame.state().get('selection').first().toJSON();
 					if (attachment && attachment.url) {
-						$('#sflwa_sew_logo_url').val(attachment.url);
+						$('#sflwa_sew_logo_url').val(attachment.url).trigger('change');
 					}
 				});
 				frame.open();
@@ -543,7 +680,7 @@ class SFLWA_SEW_Admin {
 	}
 
 	/**
-	 * Renders checkboxes for installed plugins so admins can opt them out of wrapping.
+	 * Renders checkboxes for installed mail-capable plugins so admins can opt them out of wrapping.
 	 *
 	 * @return void
 	 */
@@ -555,7 +692,7 @@ class SFLWA_SEW_Admin {
 		$plugins   = $this->exclusions->get_selectable_plugins();
 
 		if ( empty( $plugins ) ) {
-			echo '<p class="description">' . esc_html__( 'No other installed plugins detected.', 'sflwa-system-email-wrapper' ) . '</p>';
+			echo '<p class="description">' . esc_html__( 'No other mail-capable plugins detected.', 'sflwa-system-email-wrapper' ) . '</p>';
 			return;
 		}
 
